@@ -1,0 +1,6 @@
+{
+  "name": "Game Grid",
+  "description": "Gaming Cafe table and station pre-booking app for pool, snooker, and PS5 with advance payment and glowing cyberpunk theme",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
