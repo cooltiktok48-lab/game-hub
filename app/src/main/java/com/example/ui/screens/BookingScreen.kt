@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,12 +16,16 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.model.Booking
 import com.example.model.GamingStation
 import com.example.ui.theme.*
@@ -45,47 +50,17 @@ fun BookingScreen(
     "10:00 PM - 12:00 AM"
   )
   val durations = listOf(1, 2, 3, 4)
-  val paymentMethods = listOf("UPI / Google Pay / PhonePe", "Credit / Debit Card", "Net Banking")
 
   var selectedDate by remember { mutableStateOf(dates[0]) }
   var selectedSlot by remember { mutableStateOf(timeSlots[1]) }
   var selectedDuration by remember { mutableStateOf(2) }
-  var selectedPayment by remember { mutableStateOf(paymentMethods[0]) }
 
-  var isProcessingPayment by remember { mutableStateOf(false) }
+  var showGpayQrModal by remember { mutableStateOf(false) }
+  var isVerifyingPayment by remember { mutableStateOf(false) }
   var createdBooking by remember { mutableStateOf<Booking?>(null) }
 
   val totalAmount = station.ratePerHour * selectedDuration
   val advanceAmount = totalAmount / 2.0
-
-  // Payment processing loading dialog
-  if (isProcessingPayment) {
-    Box(
-      modifier = Modifier
-        .fillMaxSize()
-        .background(MinLightBg)
-        .padding(24.dp),
-      contentAlignment = Alignment.Center
-    ) {
-      Card(
-        modifier = Modifier.shadow(16.dp, RoundedCornerShape(24.dp)),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MinSurface)
-      ) {
-        Column(
-          modifier = Modifier.padding(32.dp),
-          horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-          CircularProgressIndicator(color = MinPrimary, strokeWidth = 3.dp)
-          Spacer(modifier = Modifier.height(20.dp))
-          Text(text = "Processing Secure 50% Payment...", color = MinTextPrimary, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-          Spacer(modifier = Modifier.height(6.dp))
-          Text(text = "Connecting to payment gateway...", color = MinTextSecondary, fontSize = 12.sp)
-        }
-      }
-    }
-    return
-  }
 
   if (createdBooking != null) {
     Box(
@@ -120,9 +95,9 @@ fun BookingScreen(
           }
 
           Spacer(modifier = Modifier.height(18.dp))
-          Text(text = "PAYMENT SUCCESSFUL!", color = MinTextPrimary, fontWeight = FontWeight.Black, fontSize = 22.sp, letterSpacing = 1.sp)
+          Text(text = "UPI PAYMENT VERIFIED!", color = MinTextPrimary, fontWeight = FontWeight.Black, fontSize = 22.sp, letterSpacing = 1.sp)
           Spacer(modifier = Modifier.height(4.dp))
-          Text(text = "50% Advance Paid • Table Booked!", color = MinPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+          Text(text = "50% Advance Received • Table Booked!", color = MinPrimary, fontSize = 14.sp, fontWeight = FontWeight.Bold)
 
           Spacer(modifier = Modifier.height(20.dp))
 
@@ -135,7 +110,7 @@ fun BookingScreen(
               BookingDetailRow(label = "Booking Pass ID", value = createdBooking!!.bookingCode)
               BookingDetailRow(label = "Station", value = createdBooking!!.stationName)
               BookingDetailRow(label = "Date & Slot", value = "${createdBooking!!.date}\n${createdBooking!!.timeSlot}")
-              BookingDetailRow(label = "50% Advance Paid", value = "$${String.format("%.2f", createdBooking!!.advancePaid)}")
+              BookingDetailRow(label = "Advance Paid (UPI)", value = "$${String.format("%.2f", createdBooking!!.advancePaid)}")
               BookingDetailRow(label = "Balance Due at Cafe", value = "$${String.format("%.2f", createdBooking!!.balanceDue)}")
             }
           }
@@ -167,10 +142,106 @@ fun BookingScreen(
     return
   }
 
+  // GPay QR Code Payment Dialog Modal
+  if (showGpayQrModal) {
+    Box(
+      modifier = Modifier
+        .fillMaxSize()
+        .background(Color.Black.copy(alpha = 0.6f))
+        .padding(20.dp),
+      contentAlignment = Alignment.Center
+    ) {
+      Card(
+        modifier = Modifier
+          .fillMaxWidth()
+          .shadow(24.dp, RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MinSurface)
+      ) {
+        Column(
+          modifier = Modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+          horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+          Text(text = "Scan GPay QR to Pay Advance", color = MinTextPrimary, fontWeight = FontWeight.Black, fontSize = 18.sp)
+          Spacer(modifier = Modifier.height(4.dp))
+          Text(text = "UPI ID: virumgamiya-3@oksbi", color = MinPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+
+          Spacer(modifier = Modifier.height(16.dp))
+
+          // GPay QR Code Image uploaded by user
+          Box(
+            modifier = Modifier
+              .size(240.dp)
+              .clip(RoundedCornerShape(16.dp))
+              .border(2.dp, MinPrimary, RoundedCornerShape(16.dp)),
+            contentAlignment = Alignment.Center
+          ) {
+            Image(
+              painter = painterResource(id = R.drawable.gpay_qr),
+              contentDescription = "Dinesh Virumgamiya GPay QR",
+              modifier = Modifier.fillMaxSize(),
+              contentScale = ContentScale.Fit
+            )
+          }
+
+          Spacer(modifier = Modifier.height(16.dp))
+          Text(
+            text = "Amount Due: $${String.format("%.2f", advanceAmount)} (or test ₹1)",
+            color = MinTextSecondary,
+            fontWeight = FontWeight.Bold,
+            fontSize = 13.sp
+          )
+
+          Spacer(modifier = Modifier.height(20.dp))
+
+          if (isVerifyingPayment) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+              CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MinPrimary, strokeWidth = 2.dp)
+              Spacer(modifier = Modifier.width(10.dp))
+              Text(text = "Verifying GPay Transaction...", color = MinTextPrimary, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            }
+          } else {
+            Button(
+              onClick = {
+                isVerifyingPayment = true
+                scope.launch {
+                  delay(2500) // Verification simulation
+                  isVerifyingPayment = false
+                  showGpayQrModal = false
+                  val b = onConfirmBooking(selectedDate, selectedSlot, selectedDuration, "Google Pay (virumgamiya-3@oksbi)")
+                  if (b != null) {
+                    createdBooking = b
+                  }
+                }
+              },
+              modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+              shape = RoundedCornerShape(12.dp),
+              colors = ButtonDefaults.buttonColors(containerColor = MinPrimary)
+            ) {
+              Icon(imageVector = Icons.Default.Check, contentDescription = null, tint = Color.White)
+              Spacer(modifier = Modifier.width(8.dp))
+              Text(text = "I Have Paid • Verify & Book", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White)
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            TextButton(onClick = { showGpayQrModal = false }) {
+              Text(text = "Cancel", color = MinTextSecondary)
+            }
+          }
+        }
+      }
+    }
+  }
+
   Scaffold(
     topBar = {
       TopAppBar(
-        title = { Text("Pre-Book & Pay Advance", color = MinTextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text("Pre-Book & GPay Advance", color = MinTextPrimary, fontWeight = FontWeight.Bold) },
         navigationIcon = {
           IconButton(onClick = onBack) {
             Icon(imageVector = Icons.Default.ArrowBack, contentDescription = "Back", tint = MinTextPrimary)
@@ -206,16 +277,8 @@ fun BookingScreen(
 
           Button(
             onClick = {
-              // Simulate secure payment gateway before confirming booking
-              isProcessingPayment = true
-              scope.launch {
-                delay(2000) // 2 seconds simulated secure payment processing
-                isProcessingPayment = false
-                val b = onConfirmBooking(selectedDate, selectedSlot, selectedDuration, selectedPayment)
-                if (b != null) {
-                  createdBooking = b
-                }
-              }
+              // Open GPay QR code payment modal
+              showGpayQrModal = true
             },
             modifier = Modifier
               .height(52.dp)
@@ -224,7 +287,9 @@ fun BookingScreen(
             shape = RoundedCornerShape(14.dp),
             colors = ButtonDefaults.buttonColors(containerColor = MinDarkPill)
           ) {
-            Text(text = "Pay 50% & Book", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = Color.White)
+            Icon(imageVector = Icons.Default.QrCode, contentDescription = null, tint = MinGreenHighlight)
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(text = "Pay via GPay", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = Color.White)
           }
         }
       }
@@ -360,36 +425,6 @@ fun BookingScreen(
             if (isSelected) {
               Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = MinPrimary)
             }
-          }
-        }
-      }
-
-      item {
-        Spacer(modifier = Modifier.height(20.dp))
-        Text(text = "SECURE PAYMENT METHOD", color = MinTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        Spacer(modifier = Modifier.height(10.dp))
-      }
-
-      items(paymentMethods) { method ->
-        val isSelected = method == selectedPayment
-        Card(
-          modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clickable { selectedPayment = method },
-          shape = RoundedCornerShape(14.dp),
-          colors = CardDefaults.cardColors(containerColor = MinSurface),
-          border = BorderStroke(1.dp, MinSurfaceVariant)
-        ) {
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically
-          ) {
-            RadioButton(selected = isSelected, onClick = { selectedPayment = method })
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(text = method, color = MinTextPrimary, fontSize = 14.sp)
           }
         }
       }
