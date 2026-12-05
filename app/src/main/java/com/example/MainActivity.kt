@@ -4,6 +4,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,7 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.model.Booking
 import com.example.model.GamingStation
@@ -74,20 +84,20 @@ fun GameGridApp() {
   Scaffold(
     modifier = Modifier.fillMaxSize(),
     bottomBar = {
-      // Floating pill bottom navigation bar inspired by reference image b543d0ed
+      // Fluid Animated Floating Pill Bottom Navigation Bar inspired by reference video
       Box(
         modifier = Modifier
           .fillMaxWidth()
-          .padding(horizontal = 24.dp, vertical = 16.dp),
+          .padding(horizontal = 20.dp, vertical = 16.dp),
         contentAlignment = Alignment.Center
       ) {
         Surface(
           modifier = Modifier
-            .height(68.dp)
+            .height(72.dp)
             .fillMaxWidth()
-            .shadow(16.dp, RoundedCornerShape(34.dp)),
-          shape = RoundedCornerShape(34.dp),
-          color = Color(0xFF1E281A)
+            .shadow(20.dp, RoundedCornerShape(36.dp)),
+          shape = RoundedCornerShape(36.dp),
+          color = Color(0xFF1E281A) // MinDarkPill
         ) {
           Row(
             modifier = Modifier
@@ -96,28 +106,33 @@ fun GameGridApp() {
             horizontalArrangement = Arrangement.SpaceAround,
             verticalAlignment = Alignment.CenterVertically
           ) {
-            FloatingNavButton(
+            AnimatedNavPillItem(
               icon = Icons.Default.Home,
+              label = "Home",
               isSelected = currentTab == 0,
               onClick = { currentTab = 0 }
             )
-            FloatingNavButton(
+            AnimatedNavPillItem(
               icon = Icons.Default.GridView,
+              label = "Bookings",
               isSelected = currentTab == 1,
               onClick = { currentTab = 1 }
             )
-            FloatingNavButton(
+            AnimatedNavPillItem(
               icon = Icons.Default.Restaurant,
+              label = "Cafe",
               isSelected = currentTab == 2,
               onClick = { currentTab = 2 }
             )
-            FloatingNavButton(
+            AnimatedNavPillItem(
               icon = Icons.Default.SmartToy,
+              label = "GridBot",
               isSelected = currentTab == 3,
               onClick = { currentTab = 3 }
             )
-            FloatingNavButton(
+            AnimatedNavPillItem(
               icon = Icons.Default.Leaderboard,
+              label = "Habits",
               isSelected = currentTab == 4,
               onClick = { currentTab = 4 }
             )
@@ -170,24 +185,72 @@ fun GameGridApp() {
 }
 
 @Composable
-fun FloatingNavButton(
-  icon: androidx.compose.ui.graphics.vector.ImageVector,
+fun AnimatedNavPillItem(
+  icon: ImageVector,
+  label: String,
   isSelected: Boolean,
   onClick: () -> Unit
 ) {
-  Box(
+  val backgroundColor by animateColorAsState(
+    targetValue = if (isSelected) Color(0xFF5A9241) else Color.Transparent,
+    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+    label = "bgColor"
+  )
+
+  val contentColor by animateColorAsState(
+    targetValue = if (isSelected) Color.White else Color(0xFF88B06F),
+    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+    label = "contentColor"
+  )
+
+  val widthAnim by animateDpAsState(
+    targetValue = if (isSelected) 105.dp else 48.dp,
+    animationSpec = spring(
+      dampingRatio = Spring.DampingRatioMediumBouncy,
+      stiffness = Spring.StiffnessMediumLow
+    ),
+    label = "widthAnim"
+  )
+
+  Surface(
     modifier = Modifier
-      .size(52.dp)
-      .clip(CircleShape)
-      .background(if (isSelected) Color(0xFF5A9241) else Color.Transparent)
+      .height(52.dp)
+      .width(widthAnim)
+      .clip(RoundedCornerShape(26.dp))
       .clickable(onClick = onClick),
-    contentAlignment = Alignment.Center
+    color = backgroundColor,
+    shape = RoundedCornerShape(26.dp)
   ) {
-    Icon(
-      imageVector = icon,
-      contentDescription = null,
-      tint = if (isSelected) Color.White else Color(0xFF88B06F),
-      modifier = Modifier.size(24.dp)
-    )
+    Row(
+      modifier = Modifier
+        .fillMaxSize()
+        .padding(horizontal = 10.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.Center
+    ) {
+      Icon(
+        imageVector = icon,
+        contentDescription = label,
+        tint = contentColor,
+        modifier = Modifier.size(22.dp)
+      )
+
+      AnimatedVisibility(
+        visible = isSelected,
+        enter = fadeIn(spring(stiffness = Spring.StiffnessMediumLow)),
+        exit = fadeOut(spring(stiffness = Spring.StiffnessMediumLow))
+      ) {
+        Row {
+          Spacer(modifier = Modifier.width(6.dp))
+          Text(
+            text = label,
+            color = contentColor,
+            fontWeight = FontWeight.Bold,
+            fontSize = 12.sp,
+            maxLines = 1
+          )
+        }
+      }
+    }
   }
 }
